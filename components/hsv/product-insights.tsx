@@ -65,7 +65,7 @@ async function loadInsights() {
     stockValue: valueByGrade.A + valueByGrade.B + valueByGrade.C,
     valueByGrade,
     /** Biến thể còn hàng nhưng chưa có giá vốn → không được tính vào giá trị tồn. */
-    uncosted: variants.filter((v) => v.stockQuantity > 0 && v.averageCost === null).length,
+    uncosted: variants.filter((v) => (v.uncostedQuantity ?? (v.stockQuantity > 0 && v.averageCost === null ? 1 : 0)) > 0).length,
     /** Có thể còn sản phẩm đã bán nằm ngoài 50 dòng API trả về. */
     truncated: sales.length >= TOP_LIMIT,
   };
@@ -169,8 +169,8 @@ export function ProductInsights() {
             label="Giá trị tồn kho (ABC)"
             value={formatVND(Math.round(data.stockValue))}
             sub={`A ${short(data.valueByGrade.A)} · B ${short(data.valueByGrade.B)} · C ${short(data.valueByGrade.C)}`}
-            description="Giá trị của tất cả hàng tồn kho hiện tại, dựa trên giá vốn bình quân, chia theo nhóm A / B / C."
-            formula="giá trị hàng tồn kho = số lượng tồn kho cuối kỳ × giá vốn bình quân"
+            description="Giá trị của tất cả hàng tồn kho hiện tại, theo giá nhập của từng lô còn trong kho, chia theo nhóm A / B / C."
+            formula="giá trị hàng tồn kho = Σ số lượng còn của mỗi lô × giá vốn của lô"
             note={`Nhóm A: sản phẩm góp 80% doanh thu đầu của kỳ; B: 15% tiếp theo; C: còn lại và sản phẩm chưa bán được.${
               data.uncosted ? ` ${data.uncosted} biến thể còn hàng chưa có giá vốn nên chưa được tính.` : ""
             }`}

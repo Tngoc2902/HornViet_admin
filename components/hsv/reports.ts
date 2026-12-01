@@ -455,7 +455,7 @@ export const REPORTS: ReportDef[] = [
     id: "gia-tri-ton-kho-abc",
     name: "Giá trị hàng tồn kho (phân tích ABC)",
     category: "Hàng tồn kho",
-    description: "Giá trị tồn kho hiện tại theo giá vốn bình quân, xếp nhóm A / B / C theo doanh thu của kỳ đã chọn.",
+    description: "Giá trị tồn kho hiện tại theo giá nhập của từng lô còn trong kho, xếp nhóm A / B / C theo doanh thu của kỳ đã chọn.",
     adminOnly: true,
     time: "range",
     run: async (p) => {
@@ -466,7 +466,7 @@ export const REPORTS: ReportDef[] = [
         .sort((a, b) => (b.v.stockValue ?? 0) - (a.v.stockValue ?? 0));
       const byGrade = (g: string) => sum(rows.filter((r) => r.g === g), (r) => r.v.stockValue ?? 0);
       const total = sum(rows, (r) => r.v.stockValue ?? 0);
-      const uncosted = rows.filter((r) => r.v.stockQuantity > 0 && r.v.averageCost === null).length;
+      const uncosted = rows.filter((r) => (r.v.uncostedQuantity ?? (r.v.stockQuantity > 0 && r.v.averageCost === null ? 1 : 0)) > 0).length;
       return {
         summary: [
           { label: "Giá trị tồn kho", value: vnd(total) },
@@ -479,7 +479,7 @@ export const REPORTS: ReportDef[] = [
           groups: [{ title: "Giá trị tồn kho theo nhóm", parts: (["A", "B", "C"] as const).map((g) => ({ key: g, label: `Nhóm ${g}`, value: Math.round(byGrade(g)) })) }],
           format: (v) => vnd(v),
         },
-        columns: [{ label: "Sản phẩm" }, { label: "Biến thể" }, { label: "Tồn kho", align: "right", format: num }, { label: "Giá vốn BQ", align: "right", format: vnd }, { label: "Giá trị tồn", align: "right", format: vnd }, { label: "Nhóm" }],
+        columns: [{ label: "Sản phẩm" }, { label: "Biến thể" }, { label: "Tồn kho", align: "right", format: num }, { label: "Giá vốn BQ tồn", align: "right", format: vnd }, { label: "Giá trị tồn", align: "right", format: vnd }, { label: "Nhóm" }],
         rows: rows.map(({ v, g }) => [v.productName, v.variantName, v.stockQuantity, v.averageCost, v.stockValue, g]),
         totals: ["Tổng", null, sum(rows, (r) => r.v.stockQuantity), null, total, null],
         note: [

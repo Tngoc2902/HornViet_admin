@@ -235,11 +235,39 @@ export type VariantCost = {
   variantName: string;
   salePrice: number;
   stockQuantity: number;
-  /** null = chưa có phiếu nhập. */
+  /** Giá vốn bình quân của hàng đang tồn (tính từ các lô còn hàng); null = chưa có giá vốn. */
   averageCost: number | null;
+  /** Σ số còn × giá vốn của từng lô (chỉ lô có giá vốn). */
   stockValue: number | null;
+  /** Giá bán − giá vốn bình quân của hàng đang tồn. */
   unitProfit: number | null;
+  /** Số sản phẩm đang tồn chưa có giá vốn. Backend cũ (trước giá vốn theo lô) không trả. */
+  uncostedQuantity?: number;
+  /** Giá vốn của lô sẽ bán tiếp theo (lô cũ nhất còn hàng — FIFO). */
+  nextUnitCost?: number | null;
+  /** Số lô còn hàng. */
+  lotCount?: number;
   lastReceiptTime: string | null;
+};
+
+/** Lô hàng từ đâu ra (StockLotSource ở backend). */
+export enum StockLotSource {
+  Receipt = 0,
+  Opening = 1,
+  Adjustment = 2,
+  Return = 3,
+}
+
+/** Một lô hàng còn trong kho (bán theo thứ tự lô cũ nhất trước). */
+export type StockLot = {
+  id: number;
+  source: StockLotSource;
+  stockReceiptId: number | null;
+  creationTime: string;
+  /** null = lô chưa có giá vốn. */
+  unitCost: number | null;
+  quantity: number;
+  remainingQuantity: number;
 };
 
 export type StockReceiptInput = { productVariantId: number; quantity: number; unitCost: number; note?: string };
