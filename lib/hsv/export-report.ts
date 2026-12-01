@@ -189,7 +189,7 @@ export async function exportBusinessReport(range: ReportRange, exportedBy: strin
         { header: "Biến thể", key: "variant", width: 18 },
         { header: "Tồn kho", key: "stock", width: 10, fmt: "#,##0" },
         { header: "Giá bán", key: "price", width: 15, fmt: MONEY },
-        { header: "Giá vốn BQ", key: "cost", width: 15, fmt: MONEY },
+        { header: "Giá vốn BQ tồn", key: "cost", width: 15, fmt: MONEY },
         { header: "Lãi / sp", key: "unit", width: 15, fmt: MONEY },
         { header: "Giá trị tồn", key: "value", width: 17, fmt: MONEY },
         { header: "Nhập gần nhất", key: "last", width: 18, fmt: "dd/mm/yyyy hh:mm", align: "center" },
@@ -308,7 +308,9 @@ function sheetOverview(ws: Worksheet, r: RevenueReport, orders: OrderListItem[],
   row++;
   const note = ws.getCell(row, 1);
   ws.mergeCells(row, 1, row, 4);
-  note.value = "Doanh thu, giá vốn và lợi nhuận chỉ tính trên đơn ở trạng thái “Hoàn thành”. Giá vốn = giá vốn bình quân tại thời điểm đặt hàng.";
+  note.value =
+    "Doanh thu, giá vốn và lợi nhuận chỉ tính trên đơn ở trạng thái “Hoàn thành”. Giá vốn = giá nhập của chính các lô hàng đã bán " +
+    "(nhập trước – xuất trước); đơn đặt trước khi chuyển sang tính theo lô giữ giá vốn bình quân đã ghi lúc đặt.";
   note.font = { name: "Arial", size: 9, italic: true, color: { argb: "FF6B7686" } };
   note.alignment = { wrapText: true };
   ws.getRow(row).height = 30;

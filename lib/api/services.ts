@@ -34,6 +34,7 @@ import type {
   RevenueGroupBy,
   RevenueReport,
   RoleName,
+  StockLot,
   StockReceipt,
   StockReceiptInput,
   StockReceiptUpdateInput,
@@ -168,8 +169,10 @@ export const stockReceiptApi = {
   getAll: (q: PageInput & { productVariantId?: number; keyword?: string } = {}) =>
     http.get<PagedResult<StockReceipt>>(app("StockReceipt/GetAll"), q),
   getVariantCosts: (q: PageInput & { keyword?: string } = {}) => http.get<PagedResult<VariantCost>>(app("StockReceipt/GetVariantCosts"), q),
+  /** Các lô còn hàng của một biến thể, lô cũ nhất (bán trước) đứng đầu. */
+  getLots: (productVariantId: number) => http.get<{ items: StockLot[] }>(app("StockReceipt/GetLots"), { productVariantId }),
   create: (input: StockReceiptInput) => http.post<StockReceipt>(app("StockReceipt/Create"), input),
-  /** Chỉ phiếu mới nhất của biến thể; giá vốn các đơn bán sau phiếu được tính lại. */
+  /** Chỉ phiếu mới nhất của biến thể; giá vốn của các đơn đã bán từ lô của phiếu được tính lại. */
   update: (input: StockReceiptUpdateInput) => http.put<StockReceipt>(app("StockReceipt/Update"), input),
   delete: (id: number) => http.delete<null>(app("StockReceipt/Delete"), { id }),
 };
