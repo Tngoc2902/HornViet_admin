@@ -30,7 +30,7 @@ function CreateUserDrawer({ onClose, onCreated }: { onClose: () => void; onCreat
     const e: FieldErrors<CreateKey> = {};
     if (!form.name.trim()) e.name = "Vui lòng nhập họ tên";
     if (!isValidEmail(form.emailAddress)) e.emailAddress = "Email không hợp lệ";
-    if (form.phoneNumber.trim() && !isValidPhone(form.phoneNumber)) e.phoneNumber = "Số điện thoại không hợp lệ";
+    if (form.phoneNumber.trim() && !isValidPhone(form.phoneNumber)) e.phoneNumber = "Số điện thoại gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09";
     if (!isStrongPassword(form.password)) e.password = "Mật khẩu tối thiểu 6 ký tự, gồm cả chữ và số";
     setErrors(e);
     setFormError("");

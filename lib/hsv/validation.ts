@@ -1,8 +1,8 @@
 // Kiểm tra phía client cho phản hồi nhanh; backend vẫn validate lại và
 // lỗi theo trường từ server (validationErrors) được ghép vào cùng form.
 
-/** Di động Việt Nam: 0xxxxxxxxx hoặc +84xxxxxxxxx. */
-export const PHONE_RE = /^(0|\+84)\d{9}$/;
+/** Di động Việt Nam: 10 số, đầu 03 / 05 / 07 / 08 / 09 (hoặc +84…). Phải khớp AppConsts.PhoneRegex ở backend. */
+export const PHONE_RE = /^(0|\+84)(3|5|7|8|9)\d{8}$/;
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function normalizePhone(value: string) {
