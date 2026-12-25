@@ -21,9 +21,16 @@ type Tab = (typeof TABS)[number]["key"];
 
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
+/** Ý định mà bot đoán đúng dưới tỉ lệ này trong câu thi của chính nó (recall) được gợi ý thêm câu mẫu. */
+const WEAK_RECALL = 0.6;
+
+/** Số câu thi bot đoán đúng: tỉ lệ đoán đúng × số câu thi. */
+const correctCount = (m: ChatModel) => Math.round(m.accuracy * m.testCount);
+
 /**
  * Huấn luyện chatbot: mỗi ý định (hỏi giá, phí ship, đổi trả…) có các câu mẫu; bấm “Huấn luyện” để model học lại,
- * xem độ chính xác trên tập kiểm tra và gán nhãn những câu khách hỏi mà bot chưa hiểu.
+ * xem tỉ lệ đoán đúng trên câu thi và gán nhãn những câu khách hỏi mà bot chưa hiểu.
+ * Precision/Recall/F1 từng ý định vẫn do máy chủ trả về nhưng không hiện ra; recall chỉ dùng để chọn ý định nên thêm câu mẫu.
  */
 export default function ChatbotPage() {
   const params = useSearchParams();
@@ -39,7 +46,7 @@ export default function ChatbotPage() {
     try {
       const m = await chatTrainingApi.train();
       model.setData(m);
-      notify(`Đã huấn luyện xong — độ chính xác ${pct(m.accuracy)}`);
+      notify(`Đã huấn luyện xong — bot đoán đúng ${correctCount(m)}/${m.testCount} câu thi (${pct(m.accuracy)})`);
     } catch (e) {
       notify(toApiError(e).message);
     } finally {
@@ -101,40 +108,20 @@ function ModelTab({ model, loading, error, reload }: { model: ChatModel | null |
           </div>
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Stat label="Độ chính xác" value={pct(model.accuracy)} note={`${model.testCount} câu kiểm tra`} />
-              <Stat label="Trung bình theo ý định" value={pct(model.macroAccuracy)} note="macro accuracy" />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Stat label="Tỉ lệ đoán đúng" value={pct(model.accuracy)} note={`${correctCount(model)}/${model.testCount} câu để riêng`} />
               <Stat label="Dữ liệu" value={`${model.phraseCount} câu`} note={`${model.intentCount} ý định`} />
               <Stat label="Huấn luyện lúc" value={formatDateTime(model.creationTime).slice(0, 16)} note={model.isLoaded ? "Bot đang dùng" : "Chưa nạp"} />
             </div>
             <p className="text-xs leading-relaxed text-muted2">
-              Model học trên {model.trainCount} câu mẫu (80%) rồi đoán thử {model.testCount} câu còn lại (20%) mà nó chưa từng thấy để đo độ chính xác;
-              sau đó học lại trên toàn bộ câu mẫu để dùng thật. Ý định có F1 thấp nên thêm câu mẫu đa dạng hơn.
+              Mỗi lần huấn luyện, bot để riêng 1/5 câu mẫu của mỗi ý định làm câu thi ({model.testCount} câu), học {model.trainCount} câu còn lại rồi đoán
+              thử câu thi và đếm số câu đúng; sau đó học lại toàn bộ câu mẫu để dùng thật.
             </p>
             <FormAlert tone="warn" message={model.warnings.join("\n")} />
-            <div className="hsv-card overflow-x-auto">
-              <div className="min-w-[560px]">
-                <div className="hsv-thead grid grid-cols-[minmax(200px,1fr)_90px_90px_90px_90px] gap-3">
-                  <span>Ý định (yếu nhất trước)</span>
-                  <span className="text-right">Câu KT</span>
-                  <span className="text-right">Precision</span>
-                  <span className="text-right">Recall</span>
-                  <span className="text-right">F1</span>
-                </div>
-                {model.perIntent.map((m) => (
-                  <div key={m.code} className="hsv-trow grid grid-cols-[minmax(200px,1fr)_90px_90px_90px_90px] gap-3">
-                    <span className="truncate">{m.name}</span>
-                    <span className="text-right text-muted2">{m.support}</span>
-                    <span className="text-right">{pct(m.precision)}</span>
-                    <span className="text-right">{pct(m.recall)}</span>
-                    <span className={cn("text-right font-medium", m.f1 < 0.6 ? "text-danger" : m.f1 < 0.8 ? "text-warn" : "text-ok")}>{pct(m.f1)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <WeakIntents model={model} />
             {model.confusions.length > 0 && (
               <div className="hsv-card p-4">
-                <p className="hsv-card-title mb-2">Hay bị nhầm (trên tập kiểm tra)</p>
+                <p className="hsv-card-title mb-2">Hay bị nhầm (trong câu thi)</p>
                 <ul className="space-y-1 text-[13px] text-ink-2">
                   {model.confusions.map((c) => (
                     <li key={`${c.actual}-${c.predicted}`}>
@@ -148,6 +135,34 @@ function ModelTab({ model, loading, error, reload }: { model: ChatModel | null |
         )}
       </div>
       <TestBox />
+    </div>
+  );
+}
+
+/** Ý định bot hay bỏ sót (đoán đúng dưới 60% câu thi của nó), yếu nhất trước; chỉ hiện tên, không hiện số. */
+function WeakIntents({ model }: { model: ChatModel }) {
+  // Ý định không có câu thi nào (support = 0) thì recall vô nghĩa → bỏ qua.
+  const weak = model.perIntent.filter((m) => m.support > 0 && m.recall < WEAK_RECALL).sort((a, b) => a.recall - b.recall);
+  return (
+    <div className="hsv-card p-4">
+      <p className="hsv-card-title mb-2">Ý định nên thêm câu mẫu</p>
+      {weak.length === 0 ? (
+        <p className="text-[13px] text-ink-2">Các ý định đều ổn.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-1.5">
+            {weak.map((m) => (
+              <Badge key={m.code} tone="warn">
+                {m.name}
+              </Badge>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted2">
+            Bot hay bỏ sót câu hỏi thuộc các ý định này. Thêm câu mẫu đa dạng hơn (có dấu, không dấu, viết tắt) ở tab “Ý định &amp; câu mẫu” rồi bấm
+            “Huấn luyện lại”.
+          </p>
+        </>
+      )}
     </div>
   );
 }
